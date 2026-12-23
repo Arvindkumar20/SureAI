@@ -1,0 +1,39 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+ENV/
+
+# Environment / IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local app data
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+
+# Local models (large files)
+models/*.gguf
+models/*.bin
+models/.cache/
+
+# llama.cpp binaries (download separately)
+tools/llama.cpp/*
+
+# Logs/temp
+*.log
+*.tmp
+
+# Keep folder structure
+!models/.gitkeep
+!database/.gitkeep
+!tools/llama.cpp/.gitkeep
