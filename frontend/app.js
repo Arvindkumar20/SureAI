@@ -6,6 +6,47 @@ let currentSessionId = null;
 let isSending = false;
 let recognition = null;
 let currentMenu = null;
+let webSearchMode = localStorage.getItem("sureai-web-search") || "auto";
+
+const webSearchToggle = document.getElementById("web-search-toggle");
+const webSearchModeLabel = document.getElementById("web-search-mode");
+
+function applyWebSearchMode(mode) {
+  webSearchMode = ["auto", "on", "off"].includes(mode) ? mode : "auto";
+  const label = webSearchMode === "on" ? "On" : webSearchMode === "off" ? "Off" : "Auto";
+  webSearchModeLabel.textContent = label;
+  webSearchToggle.title = `Web search: ${label} (click to change)`;
+  webSearchToggle.classList.toggle("active", webSearchMode === "on");
+  webSearchToggle.classList.toggle("off", webSearchMode === "off");
+  localStorage.setItem("sureai-web-search", webSearchMode);
+}
+
+applyWebSearchMode(webSearchMode);
+webSearchToggle.addEventListener("click", () => {
+  const next = webSearchMode === "auto" ? "on" : webSearchMode === "on" ? "off" : "auto";
+  applyWebSearchMode(next);
+  showToast(`Web search: ${next.toUpperCase()}`);
+});
+
+function appendSources(row, sources) {
+  if (!sources || !sources.length) return;
+  const bar = document.createElement("div");
+  bar.className = "web-sources";
+  const label = document.createElement("span");
+  label.textContent = "Sources:";
+  bar.appendChild(label);
+
+  sources.slice(0, 4).forEach((source, index) => {
+    const link = document.createElement("a");
+    link.href = source.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = `[${index + 1}] ${source.source || "Web"}`;
+    link.title = source.title || source.url;
+    bar.appendChild(link);
+  });
+  row.appendChild(bar);
+}
 
 const sidebar = document.getElementById("sidebar");
 const chatMessages = document.getElementById("chat-messages");
@@ -335,12 +376,14 @@ async function sendMessage() {
         message: message,
         session_id: currentSessionId,
         model_id: selectedModel,
+        web_search: webSearchMode,
       }),
     });
 
     loading.remove();
 
-    createMessage("assistant", data.ai_response, new Date().toISOString());
+    const replyRow = createMessage("assistant", data.ai_response, new Date().toISOString());
+    appendSources(replyRow, data.web_sources);
 
     await loadSessions();
   } catch (error) {

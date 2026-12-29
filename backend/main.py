@@ -1,6 +1,7 @@
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+from typing import Literal
 from backend.inference import generate_response, get_available_models
 from backend.model_manager import stop_model
 from backend.memory import (
@@ -10,6 +11,8 @@ from backend.memory import (
     get_all_sessions,
     delete_session
 )
+from backend.web_search import build_web_context, needs_web_search, search_web
+from backend.system_info import is_datetime_only, system_context
 from fastapi.middleware.cors import CORSMiddleware
 from uuid import uuid4
 app = FastAPI(title="SureAI")
@@ -46,6 +49,13 @@ class ChatRequest(BaseModel):
     message: str
     session_id: str | None = None
     model_id: str
+    web_search: Literal["auto", "on", "off"] | bool = "auto"
+
+
+@app.get("/web-search")
+def web_search_preview(q: str):
+    results = search_web(q, max_results=5)
+    return {"query": q, "results": results}
 
 @app.get("/")
 def home():
@@ -76,8 +86,24 @@ def chat(request: ChatRequest):
             {"role": "user", "content": request.message}
         ]
 
+        # Local system clock first: exact date/time answers need no internet.
+        clock_context = system_context(request.message)
+
+        # Optional free web search (no API key required), skipped for pure clock questions.
+        mode = request.web_search
+        if isinstance(mode, bool):
+            mode = "on" if mode else "off"
+        sources: list[dict[str, str]] = []
+        if not is_datetime_only(request.message):
+            if mode == "on" or (mode == "auto" and needs_web_search(request.message)):
+                sources = search_web(request.message, max_results=5)
+
+        context = "\n\n".join(
+            part for part in (clock_context, build_web_context(sources) if sources else None) if part
+        ) or None
+
         # Generate AI response
-        answer = answer = generate_response(messages, request.model_id)
+        answer = generate_response(messages, request.model_id, context=context)
 
         # Save conversation
         save_message(session_id, "user", request.message)
@@ -87,7 +113,9 @@ def chat(request: ChatRequest):
             "session_id": session_id,
             "user_message": request.message,
             "ai_response": answer,
-            "memory_messages": len(history)
+            "memory_messages": len(history),
+            "web_sources": sources,
+            "used_system_clock": bool(clock_context),
         }
 
     except Exception as e:

@@ -13,6 +13,7 @@ SYSTEM_PROMPT = """
 You are SureAI, an intelligent and helpful AI assistant.
 Give clear, accurate and useful answers.
 Explain technical topics in simple language when needed.
+When a current local date/time is provided, answer date, time, day, month or year questions directly from it without guessing. When web search results are provided, use them to answer current or factual questions and cite sources like [1], [2]. If they do not contain the answer, say so instead of guessing.
 """
 
 
@@ -30,7 +31,7 @@ def get_available_models():
     ]
 
 
-def generate_response(messages: list, model_id: str) -> str:
+def generate_response(messages: list, model_id: str, context: str | None = None) -> str:
 
     available_models = get_available_models()
 
@@ -40,10 +41,16 @@ def generate_response(messages: list, model_id: str) -> str:
     # Load selected model
     switch_model(model_id)
 
+    # Keep a single system message: templates like Gemma 3 require strictly
+    # alternating user/assistant roles after the system prompt.
+    system_content = SYSTEM_PROMPT.strip()
+    if context:
+        system_content = f"{system_content}\n\n{context.strip()}"
+
     payload = {
         "model": model_id,
         "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system_content},
             *messages
         ],
         "temperature": 0.7,
@@ -57,7 +64,10 @@ def generate_response(messages: list, model_id: str) -> str:
         timeout=180
     )
 
-    response.raise_for_status()
+    if not response.ok:
+        raise RuntimeError(
+            f"Local model server error {response.status_code}: {response.text[:500]}"
+        )
 
     data = response.json()
 

@@ -486,6 +486,73 @@ textarea:focus-visible {
     font-size: 17px;
 }
 
+.web-toggle {
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 18px;
+    font-size: 12px;
+    line-height: 1;
+}
+
+.web-toggle svg {
+    width: 15px;
+    height: 15px;
+}
+
+.web-toggle.active {
+    color: #6ee7b7;
+    border-color: rgba(110, 231, 183, 0.5);
+    background: rgba(110, 231, 183, 0.08);
+}
+
+.web-toggle.off {
+    opacity: 0.55;
+}
+
+.web-sources {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 11px;
+    color: #aaa;
+}
+
+.web-sources a {
+    color: #7dd3fc;
+    text-decoration: none;
+    border: 1px solid rgba(125, 211, 252, 0.25);
+    border-radius: 12px;
+    padding: 2px 8px;
+}
+
+.web-sources a:hover {
+    text-decoration: underline;
+}
+
+:root[data-theme="light"] .web-toggle {
+    border-color: rgba(0, 0, 0, 0.16);
+}
+
+:root[data-theme="light"] .web-toggle.active {
+    color: #0f766e;
+    border-color: rgba(15, 118, 110, 0.45);
+    background: rgba(15, 118, 110, 0.08);
+}
+
+:root[data-theme="light"] .web-sources {
+    color: #707070;
+}
+
+:root[data-theme="light"] .web-sources a {
+    color: #0369a1;
+}
+
 .voice-status {
     color: #aaa;
     font-size: 11px;

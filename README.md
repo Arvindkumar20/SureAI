@@ -12,6 +12,8 @@ The goal is simple: download a model, start the app, and chat with it locally wi
 - Model selector in the UI
 - Markdown rendering, code blocks, copy/download actions
 - Voice input (browser speech recognition, when supported)
+- Exact local date/time/day/month/year answers straight from the system clock (instant, no internet)
+- Free, API-key-free web search (DuckDuckGo, Bing, Wikipedia, Open-Meteo weather) with `Auto / On / Off` toggle
 - Light/dark theme
 - One-click Windows launcher (`run.bat`)
 
@@ -131,6 +133,26 @@ The launcher will:
 4. Start chatting
 
 Your chats are saved locally in `database/chat.db`.
+
+## Date, Time, Day & Year
+
+Questions like "aaj ki date kya hai?", "kitne baje hue?", "kaun sa din hai?", or "what year is it?" are answered directly from your computer's system clock (`backend/system_info.py`). No web search, no guessing, instant answer. If you also ask for something live (e.g. "aaj ki date aur delhi ka mausam"), both the clock and web results are provided to the model.
+
+## Free Web Search (No API Key)
+
+The composer has a **Web** button that cycles through three modes (saved in your browser):
+
+- **Auto** (default): searches the internet only when the question looks like it needs fresh or external facts (news, prices, "latest", "who is", weather, etc.).
+- **On**: always searches the web before answering.
+- **Off**: fully local, no internet requests.
+
+Search uses free public sources with **no API key or paid plan**: DuckDuckGo Instant Answer API, Bing public results, Wikipedia API, and Open-Meteo for live weather. Top snippets are passed as context to your local GGUF model, and answer sources appear as clickable links under the reply. If you are offline, chat simply falls back to the local model.
+
+You can also force a search by starting a message with `/search `, or test the endpoint directly:
+
+```powershell
+curl "http://127.0.0.1:8000/web-search?q=latest%20python%20version"
+```
 
 ## Configuration Notes
 
